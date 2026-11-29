@@ -41,10 +41,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Notion API 실패 시 빈 배열로 안전하게 처리
   const notionProjects = await getProjects().catch(() => [])
+  // Notion 프로젝트는 한국어 원문뿐이라 canonical인 ko만 넣는다
   const projectEntries = [
-    ...getAllProjects().map((p) => p.slug),
-    ...notionProjects.map((p) => p.id),
-  ].flatMap((id) => entries(`/projects/${id}`))
+    ...getAllProjects().flatMap((p) => entries(`/projects/${p.slug}`)),
+    ...notionProjects.map((p) => ({ url: `${SITE_URL}/ko/projects/${p.id}` })),
+  ]
 
   return [...staticEntries, ...postEntries, ...projectEntries]
 }

@@ -70,23 +70,21 @@ export async function generateMetadata({
   const project = await getProjectById(id, locale)
   if (!project) return {}
 
+  // Notion 원문은 한국어뿐이라 en 페이지는 ko의 중복이다 → canonical을 ko로 모은다
+  const koUrl = `${SITE_URL}/ko/projects/${id}`
+
   return {
     title: project.name,
     description: project.description,
     alternates: {
-      canonical: `${SITE_URL}/${locale}/projects/${id}`,
-      languages: {
-        'x-default': `${SITE_URL}/ko/projects/${id}`,
-        ...Object.fromEntries(
-          routing.locales.map((l) => [l, `${SITE_URL}/${l}/projects/${id}`])
-        ),
-      },
+      canonical: koUrl,
+      languages: { ko: koUrl, 'x-default': koUrl },
     },
     openGraph: {
       type: 'website',
       title: project.name,
       description: project.description ?? '',
-      url: `${SITE_URL}/${locale}/projects/${id}`,
+      url: koUrl,
       images: [{ url: `/opengraph-image`, width: 1200, height: 630 }],
     },
     twitter: {
