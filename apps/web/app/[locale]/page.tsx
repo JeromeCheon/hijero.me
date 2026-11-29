@@ -31,24 +31,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function Page({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ locale: string }>
-  searchParams: Promise<{ category?: string }>
-}) {
+export default async function Page({ params }: Props) {
   const { locale } = await params
-  const { category: rawCategory } = await searchParams
   setRequestLocale(locale)
-
-  const category =
-    rawCategory === 'tech' || rawCategory === 'life' ? rawCategory : undefined
 
   return (
     <>
       <HeroBio />
-      <HomePostSection locale={locale} category={category} />
+      <HomePostSection locale={locale} />
     </>
   )
 }

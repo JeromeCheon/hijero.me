@@ -1,11 +1,11 @@
 import { useTranslations } from 'next-intl'
 
 import { Link } from '@/i18n/navigation'
-import type { Post } from '@/lib/posts/types'
+import type { PostSummary } from '@/lib/posts/types'
 import { cn } from '@workspace/ui/lib/utils'
 
 interface PostListItemProps {
-  post: Post
+  post: PostSummary
 }
 
 export function PostListItem({ post }: PostListItemProps) {

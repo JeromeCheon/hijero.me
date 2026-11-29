@@ -20,6 +20,15 @@ export interface Post {
   content: string
 }
 
+// 목록 UI용 — 본문(content)을 빼서 클라이언트로 넘기는 RSC payload를 줄인다
+export type PostSummary = Omit<Post, 'content'>
+
+export function toPostSummary(post: Post): PostSummary {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { content, ...summary } = post
+  return summary
+}
+
 // frontmatter 전용 Zod 스키마 (content, locale, readingTime 제외)
 export const frontmatterSchema = z.object({
   slug: z.string().min(1),
