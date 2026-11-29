@@ -16,6 +16,7 @@ interface Page {
   noindex: boolean
   hasLinkHeader: boolean
   ogImage: boolean
+  text: string
 }
 
 interface Check {
@@ -47,7 +48,18 @@ async function probe(url: string): Promise<Page> {
     noindex: /noindex/.test(robots ?? ''),
     hasLinkHeader: /hreflang/.test(res.headers.get('link') ?? ''),
     ogImage: /property="og:image"/.test(html),
+    text: html
+      .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '')
+      .replace(/<[^>]+>/g, ' '),
   }
+}
+
+// en 본문이 사실상 한국어(= ko 중복)인지: 한글/(한글+영문) 비율로 본다.
+// 정상 en 이력서는 고유명사 때문에 약 20%, Notion 중복 en은 80% 이상이라 50%를 경계로 둔다
+function isMostlyKorean(text: string): boolean {
+  const ko = text.match(/[가-힣]/g)?.length ?? 0
+  const en = text.match(/[A-Za-z]/g)?.length ?? 0
+  return ko + en > 0 && ko / (ko + en) > 0.5
 }
 
 // `/ko/tech/x` -> `/tech/x` : locale 접두사를 뗀 경로
@@ -110,6 +122,26 @@ async function main() {
       `[sitemap] Link 헤더/head hreflang 중복 없음: ${url}`,
       !(page.hasLinkHeader && page.hreflangs.length > 0)
     )
+    // 형식이 맞아도 본문이 ko와 같으면 Google이 canonical을 무시한다
+    if (new URL(url).pathname.startsWith('/en')) {
+      add(
+        `[i18n] en 본문이 영어: ${url}`,
+        !isMostlyKorean(page.text),
+        '한국어 본문 → ko 중복'
+      )
+    }
+  }
+
+  // 사이트맵에 en 짝이 없는 ko 페이지: en 주소는 canonical로 ko를 가리켜야 한다
+  for (const url of urls.filter((u) => new URL(u).pathname.startsWith('/ko'))) {
+    const enPath = new URL(url).pathname.replace(/^\/ko/, '/en')
+    if (urls.includes(`${origin}${enPath}`)) continue
+    const page = await probe(`${base}${enPath}`)
+    add(
+      `[i18n] en 짝 canonical → ko: ${enPath}`,
+      page.status === 200 && page.canonical === url,
+      `status ${page.status}, canonical ${page.canonical}`
+    )
   }
 
   // 2) 접두사 없음/trailing slash는 정규 URL로 리다이렉트되어야 한다
@@ -126,6 +158,22 @@ async function main() {
       page.status >= 300 && page.status < 400 && dest === to,
       `status ${page.status}, → ${dest}`
     )
+  }
+
+  // 2-1) 보조 호스트(www, Vercel 기본 도메인)는 경로를 유지한 채 정규 호스트로 308 (prod 검사에서만)
+  if (base === origin) {
+    for (const host of [
+      `www.${new URL(origin).host}`,
+      'hijero-me.vercel.app',
+    ]) {
+      const res = await fetch(`https://${host}/ko/tech`, { redirect: 'manual' })
+      const loc = res.headers.get('location')
+      add(
+        `[host] ${host} -> ${origin}`,
+        res.status === 308 && loc === `${origin}/ko/tech`,
+        `status ${res.status}, → ${loc}`
+      )
+    }
   }
 
   // 3) 쿼리 변형
