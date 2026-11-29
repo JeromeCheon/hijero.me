@@ -7,7 +7,6 @@ import PostListPage from '@/components/post/PostListPage'
 
 interface PageProps {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ tag?: string; sort?: string }>
 }
 
 export async function generateMetadata({
@@ -36,11 +35,9 @@ export async function generateMetadata({
   }
 }
 
-export default async function LifePage({ params, searchParams }: PageProps) {
+export default async function LifePage({ params }: PageProps) {
   const { locale } = await params
-  const { tag, sort } = await searchParams
-
   setRequestLocale(locale)
 
-  return <PostListPage locale={locale} category="life" tag={tag} sort={sort} />
+  return <PostListPage locale={locale} category="life" />
 }

@@ -1,10 +1,10 @@
 import { Link } from '@/i18n/navigation'
-import type { Post } from '@/lib/posts/types'
+import type { PostSummary } from '@/lib/posts/types'
 import { cn } from '@workspace/ui/lib/utils'
 import { useTranslations } from 'next-intl'
 
 interface PostHomeCardProps {
-  post: Post
+  post: PostSummary
 }
 
 export function PostHomeCard({ post }: PostHomeCardProps) {
